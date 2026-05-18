@@ -29,7 +29,7 @@ def lookup_in_kb(query: str) -> str:
 
 @tool
 def summarize(text: str, max_words: int) -> str:
-    llm = ChatAntropic(model="claude-haiku-4-5", api_key=API_KEY)
+    llm = ChatAnthropic(model="claude-haiku-4-5", api_key=API_KEY)
     return llm.invoke(f"Résume en {max_words} mots maximum : {text}").content
 
 
@@ -48,7 +48,7 @@ prompt = ChatPromptTemplate.from_messages([
 
 
 def build_agent():
-    llm = ChatAntropic(model="claude-haiku-4-5", api_key=API_KEY)
+    llm = ChatAnthropic(model="claude-haiku-4-5", api_key=API_KEY)
     tools = [lookup_in_kb, summarize]
     agent = create_tool_calling_agent(llm, tools, prompt)
     return AgentExecutor(agent=agent, tools=tools, verbose=True)
