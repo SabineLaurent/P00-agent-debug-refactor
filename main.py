@@ -25,7 +25,11 @@ with open(kb_path, "r", encoding="utf-8") as f:
 @tool
 def lookup_in_kb(query: str) -> str:
     """Cherche une entrée dans la base de connaissances locale et renvoie son contenu."""
-    return KB[query]
+    normalized = query.strip().casefold()
+    for key in KB:
+        if key in normalized:
+            return KB[key]
+    return "Aucune entrée trouvée dans la base de connaissances pour ce terme."
 
 
 @tool
