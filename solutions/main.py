@@ -13,8 +13,8 @@ def main() -> None:
             user_input = input("\nQuestion: ").strip()
             if not user_input:
                 continue
-            answer = agent.invoke({"input": user_input})
-            print(f"\nRéponse: {answer['output']}")
+            result = agent.invoke({"messages": [{"role": "user", "content": user_input}]})
+            print(f"\nRéponse: {result['messages'][-1].content}")
         except KeyboardInterrupt:
             print("\nÀ bientôt!")
             break

@@ -7,15 +7,25 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-ANTHROPIC_API_KEY: str | None = os.getenv("ANTHROPIC_API_KEY")
-MODEL_NAME: str = "claude-haiku-4-5"
+AZURE_AI_INFERENCE_ENDPOINT: str | None = os.getenv("AZURE_AI_INFERENCE_ENDPOINT")
+AZURE_AI_INFERENCE_API_KEY: str | None = os.getenv("AZURE_AI_INFERENCE_API_KEY")
+AZURE_AI_INFERENCE_MODEL: str = os.getenv("AZURE_AI_INFERENCE_MODEL", "Kimi-K2.6")
+
 KB_PATH: Path = Path(__file__).resolve().parent.parent / "data" / "kb.json"
 
 
 def assert_config() -> None:
-    """Vérifie au démarrage que la clé API est bien chargée."""
-    if not ANTHROPIC_API_KEY:
+    """Vérifie au démarrage que l'endpoint et la clé Azure sont bien chargés."""
+    missing = [
+        name
+        for name, value in [
+            ("AZURE_AI_INFERENCE_ENDPOINT", AZURE_AI_INFERENCE_ENDPOINT),
+            ("AZURE_AI_INFERENCE_API_KEY", AZURE_AI_INFERENCE_API_KEY),
+        ]
+        if not value
+    ]
+    if missing:
         raise RuntimeError(
-            "ANTHROPIC_API_KEY manquante. Copier .env.example en .env "
-            "et renseigner la clé fournie par le formateur."
+            f"Variables manquantes : {', '.join(missing)}. "
+            "Copier .env.example en .env et renseigner les valeurs fournies par le formateur."
         )

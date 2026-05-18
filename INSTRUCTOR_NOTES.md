@@ -2,33 +2,35 @@
 
 Document privé formateur. Cette branche `instructor` contient `INSTRUCTOR_NOTES.md` et le dossier `solutions/`. La branche `main` n'a que la version étudiant.
 
+Stack : **Python + LangChain 1.x + `langchain-azure-ai` + Azure AI Inference (déploiement Kimi-K2.6)**.
+
 ## Vue d'ensemble
 
 Le `main.py` distribué aux étudiants contient **6 bugs** organisés pour fournir une progression pédagogique :
 
-1. Erreurs au chargement du module (rapide à débloquer) — bugs 1, 3, 5.
-2. Erreurs sémantiques au premier `invoke` (demandent plus d'analyse) — bugs 4, 2.
+1. Erreurs au chargement du module (rapides à débloquer) — bugs 1, 5, 3.
+2. Erreurs sémantiques au premier `build_agent` / `invoke` (demandent plus d'analyse) — bugs 4, 2.
 3. Erreur runtime conditionnelle (la plus subtile) — bug 6.
 
-Ordre de manifestation au lancement : **1 → 3 → 5 → 4 → 2 → 6**.
+Ordre de manifestation au lancement : **1 → 5 → 3 → 4 → 2 → 6**.
 
 ---
 
-## Bug 1 — Import typo : `ChatAntropic`
+## Bug 1 — Import typo : `AzureAIChatCompletionModel`
 
-**Localisation** : `main.py` ligne 11, et réinstanciation lignes ~32 et ~52.
+**Localisation** : `main.py` ligne 12, et réinstanciations lignes ~33 et ~49.
 
 ```python
-from langchain_anthropic import ChatAntropic
+from langchain_azure_ai.chat_models import AzureAIChatCompletionModel
 ```
 
-**Symptôme** : `ImportError: cannot import name 'ChatAntropic' from 'langchain_anthropic'`. Échoue dès `python main.py`.
+**Symptôme** : `ImportError: cannot import name 'AzureAIChatCompletionModel' from 'langchain_azure_ai.chat_models'`. Échoue dès `uv run python main.py`.
 
-**Cause** : faute de frappe (`Antropic` au lieu de `Anthropic`).
+**Cause** : faute de frappe sur le nom de la classe (`Completion` au lieu de `Completions`, sans 's').
 
-**Fix** : `from langchain_anthropic import ChatAnthropic` et remplacer toutes les occurrences (recommander à l'étudiant le rechercher-remplacer de l'éditeur).
+**Fix** : `from langchain_azure_ai.chat_models import AzureAIChatCompletionsModel` et remplacer toutes les occurrences (recommander le rechercher-remplacer de l'éditeur).
 
-**Compétence travaillée** : CT3 (cerner le périmètre — apprendre à lire un traceback Python).
+**Compétence travaillée** : CT3 (cerner le périmètre — apprendre à lire un traceback Python et à recouper avec la documentation du package).
 
 ---
 
@@ -37,24 +39,70 @@ from langchain_anthropic import ChatAntropic
 **Localisation** : `.env.example` ligne 1.
 
 ```
-ANTHRPIC_API_KEY=sk-ant-remplacer-par-la-cle-fournie-par-le-formateur
+AZURE_AI_INFERNCE_API_KEY=...
+AZURE_AI_INFERENCE_ENDPOINT=...
+AZURE_AI_INFERENCE_MODEL=Kimi-K2.6
 ```
 
-…tandis que `main.py` lit `os.getenv("ANTHROPIC_API_KEY")`.
+…tandis que `main.py` lit `os.getenv("AZURE_AI_INFERENCE_API_KEY")` (orthographe correcte).
 
-**Symptôme** : après `cp .env.example .env` et avoir collé la clé, le programme se lance mais échoue au premier appel LLM avec une erreur 401 Anthropic (`anthropic.AuthenticationError` ou message équivalent). La variable `API_KEY` du module vaut `None` car la clé attendue n'est pas dans l'env.
+**Symptôme** : après `cp .env.example .env` et avoir collé la clé, le programme se lance mais échoue au premier appel Azure avec une erreur d'authentification (401, `Unauthorized`, ou message équivalent côté `azure-ai-inference`). La variable `API_KEY` du module vaut `None` car la clé attendue (`AZURE_AI_INFERENCE_API_KEY`) n'est pas dans l'environnement.
 
-**Cause** : typo dans `.env.example` (`ANTHRPIC` au lieu de `ANTHROPIC`).
+**Cause** : typo dans `.env.example` (`INFERNCE` au lieu de `INFERENCE`, le 'E' manque entre `R` et `N`).
 
-**Fix** : corriger le nom de la variable dans `.env.example` puis dans le `.env` que l'étudiant a déjà créé. Bonus pédagogique : suggérer d'ajouter un check `if not API_KEY: raise RuntimeError(...)` au démarrage (c'est ce que fait la solution dans `config.py::assert_config()`).
+**Fix** : corriger le nom de la variable dans `.env.example` puis dans le `.env` que l'étudiant a déjà créé. Bonus pédagogique : suggérer d'ajouter un check `if not API_KEY: raise RuntimeError(...)` au démarrage — c'est ce que fait la solution dans `config.py::assert_config()`.
 
-**Compétence travaillée** : CT4 (rechercher méthodiquement — il faut croiser deux fichiers et un message d'erreur HTTP qui ne pointe pas directement sur la cause).
+**Compétence travaillée** : CT4 (rechercher méthodiquement — il faut croiser deux fichiers et un message d'erreur HTTP/SDK qui ne pointe pas directement sur la cause).
 
 ---
 
-## Bug 3 — Chemin de fichier relatif faux
+## Bug 3 — Outil `summarize` sans docstring
 
-**Localisation** : `main.py` ligne 19.
+**Localisation** : `main.py` lignes ~31-33.
+
+```python
+@tool
+def summarize(text: str, max_words: int) -> str:
+    llm = AzureAIChatCompletionsModel(endpoint=ENDPOINT, credential=API_KEY, model=MODEL)
+    return llm.invoke(f"Résume en {max_words} mots maximum : {text}").content
+```
+
+**Symptôme** : `ValueError: Function must have a docstring if description not provided.` au moment de l'application du décorateur `@tool` (donc dès le chargement du module).
+
+**Cause** : `@tool` exige une description, qu'il déduit du docstring de la fonction. Sans docstring, LangChain refuse de construire l'outil.
+
+**Fix** : ajouter un docstring qui décrit le rôle de l'outil et ses arguments. Exemple minimal : `"""Résume un texte court en quelques mots."""`. Solution complète dans `solutions/tools/summarize_tool.py`.
+
+**Compétence travaillée** : C6 (lecture méthodique de la doc LangChain), CT5 (apprendre que la documentation d'un outil n'est pas optionnelle — c'est elle qui permet au LLM de choisir quand l'appeler).
+
+---
+
+## Bug 4 — `SYSTEM_PROMPT_TEMPLATE.format()` sans variable `{question}`
+
+**Localisation** : `main.py` lignes ~38-43 (template) et ~52 (appel `.format()`).
+
+```python
+SYSTEM_PROMPT_TEMPLATE = """Tu es un assistant ... Question initiale : {question}"""
+
+def build_agent():
+    llm = AzureAIChatCompletionsModel(...)
+    system_prompt = SYSTEM_PROMPT_TEMPLATE.format()
+    return create_agent(llm, tools=[...], system_prompt=system_prompt)
+```
+
+**Symptôme** : à `build_agent()`, Python lève `KeyError: 'question'` au moment du `.format()`.
+
+**Cause** : la chaîne contient un placeholder `{question}` mais `.format()` est appelé sans argument. L'auteur initial pensait certainement substituer la question de l'utilisateur, mais avec la nouvelle API `create_agent` le system_prompt est figé au moment de la construction de l'agent — la question utilisateur arrive ensuite dans les messages.
+
+**Fix** : retirer `{question}` du template (la version solution stocke directement `SYSTEM_PROMPT` comme constante sans placeholder, et supprime l'appel `.format()`). Voir `solutions/agent/prompts.py` et `solutions/agent/builder.py`.
+
+**Compétence travaillée** : C17 niv 1 (comprendre le fonctionnement de `str.format()` et la différence entre paramétrisation au build vs au runtime).
+
+---
+
+## Bug 5 — Chemin de fichier relatif faux
+
+**Localisation** : `main.py` ligne 20.
 
 ```python
 with open("./kb.json", "r", encoding="utf-8") as f:
@@ -70,52 +118,9 @@ with open("./kb.json", "r", encoding="utf-8") as f:
 
 ---
 
-## Bug 4 — Variable de prompt `{question}` jamais remplie
-
-**Localisation** : `main.py` ligne 37 (`SYSTEM_PROMPT`).
-
-```python
-SYSTEM_PROMPT = """Tu es un assistant qui aide à répondre à des questions à partir \
-d'une base de connaissances locale. Utilise les outils disponibles pour chercher \
-l'information puis donne ta réponse en français, claire et sourcée.
-
-Question initiale : {question}"""
-```
-
-**Symptôme** : au premier `agent.invoke({"input": user_input})`, LangChain lève `KeyError: 'Input to ChatPromptTemplate is missing variables {'question'}'` (ou message équivalent listant la variable manquante).
-
-**Cause** : le prompt système référence `{question}` mais le code passe seulement `{"input": ...}` à `invoke`. La variable n'est jamais fournie.
-
-**Fix** : retirer `{question}` du prompt système (puisque le message humain `{input}` la contient déjà). Solution propre : remplacer la dernière phrase par `Réponds en français, de manière claire et sourcée.`. Voir `solutions/agent/prompts.py`.
-
-**Compétence travaillée** : C17 niv 1 (comprendre le fonctionnement des prompt templates LangChain et la propagation des variables).
-
----
-
-## Bug 5 — Outil `summarize` sans docstring
-
-**Localisation** : `main.py` lignes 30-33.
-
-```python
-@tool
-def summarize(text: str, max_words: int) -> str:
-    llm = ChatAntropic(model="claude-haiku-4-5", api_key=API_KEY)
-    return llm.invoke(f"Résume en {max_words} mots maximum : {text}").content
-```
-
-**Symptôme** : `ValueError: Function must have a docstring if description not provided.` au moment de l'application du décorateur `@tool` (donc dès le chargement du module).
-
-**Cause** : `@tool` exige une description, qu'il déduit du docstring de la fonction. Sans docstring, LangChain refuse de construire l'outil.
-
-**Fix** : ajouter un docstring qui décrit le rôle de l'outil et ses arguments. Exemple minimal : `"""Résume un texte court en quelques mots."""`. Solution complète dans `solutions/tools/summarize_tool.py`.
-
-**Compétence travaillée** : C6 (lecture méthodique de la doc LangChain), CT5 (apprendre que la documentation d'un outil n'est pas optionnelle — c'est elle qui permet au LLM de choisir quand l'appeler).
-
----
-
 ## Bug 6 — Lookup exact dans `lookup_in_kb`
 
-**Localisation** : `main.py` lignes 22-25.
+**Localisation** : `main.py` lignes ~24-27.
 
 ```python
 @tool
@@ -144,20 +149,20 @@ return f"Aucune entrée trouvée pour : {query}"
 
 ## Partie 2 — Refactor : ce qu'on attend de l'étudiant
 
-Le `main.py` corrigé fait ~80 lignes mélangées. Cible :
+Le `main.py` corrigé fait ~75 lignes mélangées. Cible :
 
 ```
 .
 ├── main.py                  # ~25 lignes — boucle utilisateur uniquement
-├── config.py                # env vars, MODEL_NAME, KB_PATH, assert_config()
+├── config.py                # env vars Azure, AZURE_AI_INFERENCE_MODEL, KB_PATH, assert_config()
 ├── agent/
 │   ├── __init__.py
-│   ├── builder.py           # build_agent() -> AgentExecutor
-│   └── prompts.py           # SYSTEM_PROMPT, AGENT_PROMPT
+│   ├── builder.py           # build_agent() -> CompiledStateGraph (create_agent)
+│   └── prompts.py           # SYSTEM_PROMPT (string nu, sans placeholder)
 └── tools/
     ├── __init__.py
     ├── kb_tool.py           # lookup_in_kb
-    └── summarize_tool.py    # summarize
+    └── summarize_tool.py    # summarize (utilise AzureAIChatCompletionsModel)
 ```
 
 Version de référence complète : voir `solutions/` sur cette branche.
@@ -174,8 +179,8 @@ Version de référence complète : voir `solutions/` sur cette branche.
 
 - **Imports circulaires** : si l'étudiant met `KB_PATH` et `lookup_in_kb` ensemble, des imports circulaires peuvent apparaître quand `agent/builder.py` importe les outils. Le découpage proposé (constantes dans `config.py`, outils dans `tools/`, prompts dans `agent/prompts.py`) évite ce piège.
 - **`from agent.builder import build_agent` ne marche pas** : il faut un `__init__.py` (vide suffit) dans `agent/` et `tools/`. Bonne occasion d'expliquer le mécanisme des packages Python.
-- **Chargement de la KB au moment de l'import** : OK pour ce projet (petite KB). On peut suggérer une lazy-load à un étudiant rapide.
-- **`API_KEY` lu une seule fois au top du module** : si l'étudiant oublie de propager `ANTHROPIC_API_KEY` à chaque `ChatAnthropic(...)`, la solution `config.py` centralise cette valeur — montrer pourquoi c'est une bonne pratique.
+- **Format d'endpoint Azure** : si l'endpoint ne contient pas le path complet (`/openai/v1`), le constructeur émet un warning et l'appel échoue. La doc renvoyée par le constructeur est explicite — il faut savoir la lire.
+- **`API_KEY` lu une seule fois au top du module** : si l'étudiant oublie de propager la clé à chaque construction de `AzureAIChatCompletionsModel`, la solution `config.py` centralise cette valeur — montrer pourquoi c'est une bonne pratique.
 
 ---
 
