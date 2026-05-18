@@ -39,7 +39,7 @@ SYSTEM_PROMPT = """Tu es un assistant qui aide à répondre à des questions à 
 d'une base de connaissances locale. Utilise les outils disponibles pour chercher \
 l'information puis donne ta réponse en français, claire et sourcée.
 
-Question initiale : {question}"""
+Question initiale : {input}"""
 
 
 prompt = ChatPromptTemplate.from_messages([
