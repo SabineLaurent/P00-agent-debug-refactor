@@ -7,14 +7,14 @@ Brief rattaché à la SP **« Prendre en main un agent conversationnel en enviro
 
 ## Ressources
 - Le repo du projet (ce dépôt) — code de départ buggué fourni par le formateur
-- [Documentation LangChain — agents avec tool calling](https://python.langchain.com/docs/how_to/agent_executor/)
+- [Documentation LangChain — `create_agent`](https://docs.langchain.com/oss/python/langchain/agents)
 - [Documentation LangChain — décorateur `@tool`](https://python.langchain.com/docs/how_to/custom_tools/)
-- [Documentation LangChain — ChatPromptTemplate](https://python.langchain.com/docs/concepts/prompt_templates/)
-- [Documentation API Anthropic — Messages](https://docs.anthropic.com/en/api/messages)
+- [`langchain-azure-ai` — chat models](https://python.langchain.com/docs/integrations/chat/azure_ai/)
+- [Azure AI Foundry — Inference API](https://learn.microsoft.com/azure/ai-foundry/model-inference/)
 - Article d'introduction à la lecture de tracebacks Python (lien à fournir par le formateur)
 
 ## Contexte du projet
-Vous venez d'arriver chez **Nimbus & Co**, une PME de conseil qui a commencé à intégrer un assistant conversationnel pour aider ses collaborateurs à retrouver rapidement des informations dans un référentiel métier. L'agent, écrit en Python avec LangChain, a été développé en urgence par un ancien stagiaire et personne dans l'équipe n'arrive plus à le lancer. Votre responsable vous le confie pour deux raisons : remettre le projet en état de marche, puis le rendre maintenable pour la suite.
+Vous venez d'arriver chez **Nimbus & Co**, une PME de conseil qui a commencé à intégrer un assistant conversationnel pour aider ses collaborateurs à retrouver rapidement des informations dans un référentiel métier. L'agent, écrit en Python avec LangChain et branché sur le déploiement Kimi-K2.6 hébergé par Azure AI Foundry, a été développé en urgence par un ancien stagiaire et personne dans l'équipe n'arrive plus à le lancer. Votre responsable vous le confie pour deux raisons : remettre le projet en état de marche, puis le rendre maintenable pour la suite.
 
 Le code livré tient en un seul fichier `main.py` d'environ 80 lignes, mêlant chargement de configuration, définition d'outils, prompts et boucle d'exécution. Vous allez d'abord faire tourner le programme, observer ses erreurs, et les corriger une à une. Une fois l'agent fonctionnel, vous le découperez en modules cohérents en suivant un plan fourni.
 

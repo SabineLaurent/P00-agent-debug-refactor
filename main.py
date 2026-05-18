@@ -1,21 +1,22 @@
-"""Assistant de recherche local — base de connaissances JSON + LLM Anthropic.
+"""Assistant de recherche local — base de connaissances JSON + LLM Azure AI Inference (Kimi-K2.6).
 
 Lancement :
-    cp .env.example .env  # puis renseigner ANTHROPIC_API_KEY
+    cp .env.example .env  # puis renseigner les trois variables AZURE_*
     uv run python main.py
 """
 
 import os
 import json
 from dotenv import load_dotenv
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain_anthropic import ChatAntropic
+from langchain.agents import create_agent
+from langchain_azure_ai.chat_models import AzureAIChatCompletionModel
 from langchain_core.tools import tool
-from langchain_core.prompts import ChatPromptTemplate
 
 load_dotenv()
 
-API_KEY = os.getenv("ANTHROPIC_API_KEY")
+ENDPOINT = os.getenv("AZURE_AI_INFERENCE_ENDPOINT")
+API_KEY = os.getenv("AZURE_AI_INFERENCE_API_KEY")
+MODEL = os.getenv("AZURE_AI_INFERENCE_MODEL", "Kimi-K2.6")
 
 with open("./kb.json", "r", encoding="utf-8") as f:
     KB = json.load(f)
@@ -29,29 +30,21 @@ def lookup_in_kb(query: str) -> str:
 
 @tool
 def summarize(text: str, max_words: int) -> str:
-    llm = ChatAntropic(model="claude-haiku-4-5", api_key=API_KEY)
+    llm = AzureAIChatCompletionModel(endpoint=ENDPOINT, credential=API_KEY, model=MODEL)
     return llm.invoke(f"Résume en {max_words} mots maximum : {text}").content
 
 
-SYSTEM_PROMPT = """Tu es un assistant qui aide à répondre à des questions à partir \
+SYSTEM_PROMPT_TEMPLATE = """Tu es un assistant qui aide à répondre à des questions à partir \
 d'une base de connaissances locale. Utilise les outils disponibles pour chercher \
 l'information puis donne ta réponse en français, claire et sourcée.
 
 Question initiale : {question}"""
 
 
-prompt = ChatPromptTemplate.from_messages([
-    ("system", SYSTEM_PROMPT),
-    ("human", "{input}"),
-    ("placeholder", "{agent_scratchpad}"),
-])
-
-
 def build_agent():
-    llm = ChatAntropic(model="claude-haiku-4-5", api_key=API_KEY)
-    tools = [lookup_in_kb, summarize]
-    agent = create_tool_calling_agent(llm, tools, prompt)
-    return AgentExecutor(agent=agent, tools=tools, verbose=True)
+    llm = AzureAIChatCompletionModel(endpoint=ENDPOINT, credential=API_KEY, model=MODEL)
+    system_prompt = SYSTEM_PROMPT_TEMPLATE.format()
+    return create_agent(llm, tools=[lookup_in_kb, summarize], system_prompt=system_prompt)
 
 
 def main():
@@ -62,8 +55,8 @@ def main():
             user_input = input("\nQuestion: ").strip()
             if not user_input:
                 continue
-            answer = agent.invoke({"input": user_input})
-            print(f"\nRéponse: {answer['output']}")
+            result = agent.invoke({"messages": [{"role": "user", "content": user_input}]})
+            print(f"\nRéponse: {result['messages'][-1].content}")
         except KeyboardInterrupt:
             print("\nÀ bientôt!")
             break

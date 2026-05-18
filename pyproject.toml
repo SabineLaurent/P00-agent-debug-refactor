@@ -4,8 +4,9 @@ version = "0.1.0"
 description = "Assistant de recherche LangChain — exercice de débogage et refactor (Simplon Dev IA Agentique, Phase 0)"
 requires-python = ">=3.11"
 dependencies = [
-    "langchain>=0.3,<0.4",
-    "langchain-anthropic>=0.3,<0.4",
-    "langchain-core>=0.3,<0.4",
+    "langchain>=1.2,<2.0",
+    "langchain-azure-ai>=1.0,<2.0",
+    "langchain-core>=1.0,<2.0",
+    "azure-ai-inference>=1.0.0b9",
     "python-dotenv>=1.0",
 ]
