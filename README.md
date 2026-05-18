@@ -1,6 +1,6 @@
 # Agent debug & refactor
 
-Assistant de recherche local : un agent LangChain qui interroge une base de connaissances JSON et utilise un LLM Anthropic pour formuler ses réponses.
+Assistant de recherche local : un agent LangChain qui interroge une base de connaissances JSON et utilise un LLM Azure AI Inference (déploiement **Kimi-K2.6**) pour formuler ses réponses.
 
 **Ce repo contient volontairement des bugs.** Ton travail consiste à les trouver, les corriger, puis à restructurer le code monolithique en modules clairs. Voir `BRIEF.md` pour le détail des consignes pédagogiques.
 
@@ -8,7 +8,7 @@ Assistant de recherche local : un agent LangChain qui interroge une base de conn
 
 - Python 3.11 ou plus
 - [uv](https://docs.astral.sh/uv/) installé (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
-- Une clé API Anthropic (fournie par ton formateur)
+- Un accès au déploiement Azure AI Foundry (endpoint + clé + nom de modèle), fourni par le formateur
 
 ## Setup
 
@@ -16,10 +16,14 @@ Assistant de recherche local : un agent LangChain qui interroge une base de conn
 # 1. Installer les dépendances
 uv sync
 
-# 2. Configurer la clé API
+# 2. Configurer les variables Azure
 cp .env.example .env
-# édite .env et colle ta clé Anthropic
+# édite .env et renseigne les trois variables AZURE_*
+```
 
+Tu trouveras l'**endpoint** et la **clé** dans le portail Azure AI Foundry → ton projet → onglet *Models + endpoints* → ouvrir le déploiement Kimi-K2.6.
+
+```bash
 # 3. Lancer
 uv run python main.py
 ```
@@ -38,7 +42,7 @@ Au premier lancement, **ça ne marche pas**. C'est normal — c'est l'exercice. 
 
 ## Ressources utiles
 
-- [LangChain — Tool calling agents](https://python.langchain.com/docs/how_to/agent_executor/)
+- [LangChain — `create_agent`](https://docs.langchain.com/oss/python/langchain/agents)
 - [LangChain — décorateur `@tool`](https://python.langchain.com/docs/how_to/custom_tools/)
-- [LangChain — ChatPromptTemplate](https://python.langchain.com/docs/concepts/prompt_templates/)
-- [API Anthropic — Messages](https://docs.anthropic.com/en/api/messages)
+- [`langchain-azure-ai` — chat models](https://python.langchain.com/docs/integrations/chat/azure_ai/)
+- [Azure AI Foundry — Inference API](https://learn.microsoft.com/azure/ai-foundry/model-inference/)
