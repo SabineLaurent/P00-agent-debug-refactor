@@ -17,7 +17,7 @@ load_dotenv()
 
 API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
-with open("./kb.json", "r", encoding="utf-8") as f:
+with open("./data/kb.json", "r", encoding="utf-8") as f:
     KB = json.load(f)
 
 
