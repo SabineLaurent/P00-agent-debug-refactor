@@ -2,7 +2,7 @@
 
 Assistant de recherche local : un agent LangChain qui interroge une base de connaissances JSON et utilise un LLM Azure AI Inference (déploiement **Kimi-K2.6**) pour formuler ses réponses.
 
-**Ce repo contient volontairement des bugs.** Ton travail consiste à les trouver, les corriger, puis à restructurer le code monolithique en modules clairs. Voir `BRIEF.md` pour le détail des consignes pédagogiques.
+**Ce repo contient volontairement des bugs.** Ton travail consiste à les trouver, les corriger, puis à restructurer le code monolithique en modules clairs. Les consignes pédagogiques détaillées te sont remises séparément par ton formateur.
 
 ## Prérequis
 
