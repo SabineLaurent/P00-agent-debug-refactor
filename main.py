@@ -43,6 +43,10 @@ SYSTEM_PROMPT = """Tu es un assistant qui aide à répondre à des questions à 
 d'une base de connaissances locale. Utilise les outils disponibles pour chercher \
 l'information puis donne ta réponse en français, claire et sourcée.
 
+Style attendu : réponse courte, chaleureuse et naturelle, en texte brut. \
+Pas d'emoji, pas de titres Markdown, pas de listes sauf si nécessaire, pas de texte technique. \
+Explique simplement comme à un humain.
+
 Question initiale : {input}"""
 
 
@@ -69,7 +73,7 @@ def main():
             if not user_input:
                 continue
             answer = agent.invoke({"input": user_input})
-            print(f"\nRéponse: {answer['output']}")
+            print(f"\nRéponse: {answer['output'][0]['text']}")
         except KeyboardInterrupt:
             print("\nÀ bientôt!")
             break
